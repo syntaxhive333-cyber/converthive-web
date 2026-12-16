@@ -213,3 +213,61 @@ main { flex: 1; width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 20px 
   .file-meta strong { max-width: 200px; }
   main { padding: 0 14px 48px; }
 }
+
+/* ---- ConvertHive iOS web app (/app) ---- */
+.ios-app{min-height:100dvh;background:#f2f2f7;color:#1c1c1e;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+.ios-main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px 110px}
+.ios-large-title{display:flex;align-items:flex-end;justify-content:space-between;margin:6px 2px 16px}
+.ios-large-title h1{font-size:34px;font-weight:800;letter-spacing:-.02em;margin:0}
+.ios-eyebrow{margin:0 0 2px;color:#6d28d9;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.08em}
+.ios-badge{font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:#e5e5ea;color:#636366}
+.ios-badge.ok{background:#d9f7e3;color:#137333}
+.ios-card{background:#fff;border-radius:18px;padding:16px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.ios-install p{margin:6px 0 0;color:#3a3a3c;font-size:14px;line-height:1.45}
+.ios-drop{width:100%;border:2px dashed #c4b5fd;background:#f5f0ff;border-radius:22px;padding:30px 16px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:#1c1c1e}
+.ios-drop:active{transform:scale(.99)}
+.ios-drop-icon{width:52px;height:52px;border-radius:50%;background:#6d28d9;color:#fff;font-size:30px;line-height:50px;text-align:center}
+.ios-drop strong{font-size:19px}
+.ios-drop small{color:#636366}
+.ios-group{margin-top:22px}
+.ios-group h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#8e8e93;margin:0 4px 8px}
+.ios-list{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.ios-row{display:flex;align-items:center;gap:12px;padding:13px 14px;border-bottom:1px solid #f0f0f3;width:100%;text-align:left;background:#fff;color:#1c1c1e;text-decoration:none;box-sizing:border-box}
+.ios-row:last-child{border-bottom:none}
+.ios-row-btn{border:none;cursor:pointer;font:inherit}
+.ios-row-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ios-row-main strong{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ios-row-main small{color:#8e8e93;font-size:12.5px}
+.ios-file-badge{flex:0 0 auto;min-width:44px;height:44px;padding:0 6px;border-radius:12px;background:#ede9fe;color:#6d28d9;font-weight:800;font-size:11px;display:flex;align-items:center;justify-content:center}
+.ios-file-badge.done{background:#d9f7e3;color:#137333;font-size:18px}
+.ios-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ios-chip{border:1px solid #d1d1d6;background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;color:#1c1c1e}
+.ios-chip.active{background:#6d28d9;border-color:#6d28d9;color:#fff}
+.ios-primary{width:100%;margin-top:14px;background:#6d28d9;color:#fff;border:none;border-radius:16px;padding:16px;font-size:17px;font-weight:700;cursor:pointer}
+.ios-primary:disabled{opacity:.55}
+.ios-secondary{width:100%;margin-top:10px;background:#fff;color:#6d28d9;border:1px solid #ddd6fe;border-radius:16px;padding:13px;font-size:15px;font-weight:700;cursor:pointer}
+.ios-secondary.active{background:#ede9fe}
+.ios-share{flex:0 0 auto;background:#ede9fe;color:#6d28d9;border:none;border-radius:999px;padding:8px 13px;font-weight:700;font-size:13px;cursor:pointer}
+.ios-error{background:#ffe5e5;color:#b3261e;border-radius:14px;padding:13px 14px;font-size:14px;margin-top:16px}
+.ios-search{width:100%;box-sizing:border-box;border:none;background:#e3e3e8;border-radius:12px;padding:11px 14px;font-size:16px;margin-bottom:14px;outline:none}
+.ios-tag{flex:0 0 auto;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:#fff3d6;color:#8a5a00}
+.ios-tag.ok{background:#d9f7e3;color:#137333}
+.ios-chevron{color:#c7c7cc;font-size:22px}
+.ios-empty{color:#8e8e93;text-align:center;padding:40px 20px}
+.ios-tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:rgba(249,249,251,.92);backdrop-filter:blur(18px);border-top:1px solid #d9d9de;padding:8px 8px calc(env(safe-area-inset-bottom) + 8px);z-index:20}
+.ios-tab{flex:1;background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:2px;color:#8e8e93;cursor:pointer;font:inherit}
+.ios-tab span{font-size:23px;line-height:1}
+.ios-tab small{font-size:10.5px;font-weight:600}
+.ios-tab.active{color:#6d28d9}
+@media (prefers-color-scheme:dark){
+.ios-app{background:#000;color:#fff}
+.ios-card,.ios-list,.ios-row{background:#1c1c1e;color:#fff}
+.ios-row{border-bottom-color:#2c2c2e}
+.ios-install p{color:#d1d1d6}
+.ios-drop{background:#1d1430;border-color:#5b21b6;color:#fff}
+.ios-search{background:#1c1c1e;color:#fff}
+.ios-secondary{background:#1c1c1e}
+.ios-chip{background:#2c2c2e;color:#fff;border-color:#3a3a3c}
+.ios-chip.active{background:#6d28d9}
+.ios-tabbar{background:rgba(22,22,24,.92);border-top-color:#2c2c2e}
+}

@@ -23,6 +23,23 @@ export const metadata = {
   },
 };
 
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#6d28d9",
+};
+
+metadata.appleWebApp = {
+  capable: true,
+  title: "ConvertHive",
+  statusBarStyle: "default",
+};
+metadata.icons = {
+  apple: "/apple-touch-icon.png",
+  icon: "/icon-192.png",
+};
+
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
