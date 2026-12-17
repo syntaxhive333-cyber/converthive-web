@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CATALOGUE, OUTPUTS, OUTPUT_LABELS, SERVER_ONLY_EXTS, extOf, formatSize } from "../lib/catalogue";
+import { CATALOGUE, OUTPUTS, OUTPUT_LABELS, extOf, formatSize } from "../lib/catalogue";
 import { convertFile, mergePdfs, zipResults } from "../lib/convert";
 
 const FMT = {
@@ -66,6 +66,9 @@ export default function IosApp() {
   const [toast, setToast] = useState("");
   const [drag, setDrag] = useState(false);
   const inputRef = useRef(null);
+  const cameraRef = useRef(null);
+  const preferredRef = useRef(null);
+  const openPickerFor = (output) => { preferredRef.current = output || null; inputRef.current?.click(); };
 
   useEffect(() => {
     setStandalone(window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true);
@@ -74,7 +77,10 @@ export default function IosApp() {
     const off = () => setOnline(false);
     window.addEventListener("online", on);
     window.addEventListener("offline", off);
-    try { setHistory(JSON.parse(localStorage.getItem("converthive-history") || "[]")); } catch {}
+    try {
+      const raw = JSON.parse(localStorage.getItem("converthive-history") || "[]");
+      setHistory(raw.map((h) => h.items ? h : { at: h.at, items: [{ name: h.name, size: h.size }] }));
+    } catch {}
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
     return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); };
   }, []);
@@ -92,7 +98,7 @@ export default function IosApp() {
   const todayCount = useMemo(() => {
     const today = new Date().toDateString();
     return history.filter((h) => new Date(h.at).toDateString() === today)
-      .reduce((n, h) => n + h.items.length, 0);
+      .reduce((n, h) => n + (h.items?.length || 0), 0);
   }, [history]);
 
   function showToast(msg) {
@@ -110,8 +116,10 @@ export default function IosApp() {
     const next = {};
     picked.forEach((f, i) => {
       const outs = OUTPUTS[extOf(f.name)];
-      if (outs?.length) next[i] = outs[0];
+      if (outs?.length) next[i] = (preferredRef.current && outs.includes(preferredRef.current))
+        ? preferredRef.current : outs[0];
     });
+    preferredRef.current = null;
     setTargets(next);
     setTab("convert");
   }
@@ -130,7 +138,7 @@ export default function IosApp() {
       } else {
         for (let i = 0; i < files.length; i++) {
           const to = targets[i];
-          if (!to) throw new Error(`${files[i].name}: this format needs the ConvertHive server engine — coming with Pro.`);
+          if (!to) throw new Error(`${files[i].name}: this format is not supported in the browser yet. Every supported conversion is free.`);
           out.push(await convertFile(files[i], to, { quality: q }));
         }
       }
@@ -189,6 +197,9 @@ export default function IosApp() {
     <div className="ch-app">
       <input ref={inputRef} type="file" multiple hidden
         onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden
+        aria-label="Take a photo to convert"
+        onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
 
       <main className="ch-main" key={tab}>
         {tab === "home" && (
@@ -234,7 +245,9 @@ export default function IosApp() {
               <small>Word, PDF, Excel, PowerPoint, images &amp; more</small>
               <span className="ch-choose">Choose files</span>
               <div className="ch-source-chips">
-                <span>Google Drive</span><span>Dropbox</span><span>Camera scan</span>
+                <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); showToast("Pick your Drive file in the file picker"); inputRef.current?.click(); }}>Google Drive</span>
+                <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); showToast("Pick your Dropbox file in the file picker"); inputRef.current?.click(); }}>Dropbox</span>
+                <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); cameraRef.current?.click(); }}>Camera scan</span>
               </div>
             </div>
 
@@ -245,7 +258,7 @@ export default function IosApp() {
             <div className="ch-pop-grid">
               {POPULAR.map(([from, to, title, sub], i) => (
                 <button className="ch-pop-card" key={title} style={{ animationDelay: `${i * 40}ms` }}
-                  onClick={() => inputRef.current?.click()}>
+                  onClick={() => openPickerFor(to.toLowerCase())}>
                   <span className="ch-badge-pair"><Badge>{from}</Badge><span className="ch-arrow">→</span><Badge>{to}</Badge></span>
                   <strong>{title}</strong>
                   <small>{sub}</small>
@@ -295,13 +308,16 @@ export default function IosApp() {
             {query && (
               <div className="ch-list">
                 {tools.map((t, i) => (
-                  <button className="ch-file-row ch-row-btn" key={i} onClick={() => inputRef.current?.click()}>
+                  <button className="ch-file-row ch-row-btn" key={i} onClick={() => openPickerFor(
+                    { Merge: null, Split: "split-zip", Rotate: "rotate-pdf", Compress: "compress-pdf",
+                      "Remove BG": "remove-bg", "Text (OCR)": "ocr-txt", "Word (OCR)": "ocr-docx",
+                      Summary: "summary-txt", "Summary (AI)": "summary-txt" }[t.to] ?? t.to.toLowerCase())}>
                     <span className="ch-file-main">
                       <span className="ch-badge-pair"><Badge>{t.from}</Badge><span className="ch-arrow">→</span><Badge>{t.to}</Badge></span>
                       <small>{t.note}</small>
                     </span>
-                    <span className={t.status === "working" ? "ch-pill ready" : "ch-pill pro"}>
-                      {t.status === "working" ? "On device" : "Pro soon"}
+                    <span className="ch-pill ready">
+                      {t.status === "browser" ? "Free · browser" : "Free"}
                     </span>
                   </button>
                 ))}
@@ -384,7 +400,7 @@ export default function IosApp() {
                         <span className="ch-file-tile" style={{ background: fmtColor(extOf(f.name)) }}>{extOf(f.name).toUpperCase().slice(0, 4) || "FILE"}</span>
                         <span className="ch-file-main">
                           <strong>{f.name}</strong>
-                          <small>{formatSize(f.size)} · detected automatically{SERVER_ONLY_EXTS.includes(extOf(f.name)) ? " · Pro engine coming" : ""}</small>
+                          <small>{formatSize(f.size)} · detected automatically · free</small>
                         </span>
                         <button className="ch-remove" aria-label={`Remove ${f.name}`}
                           onClick={() => setFiles(files.filter((_, j) => j !== i))}>×</button>
@@ -472,7 +488,7 @@ export default function IosApp() {
                     </div>
                   );
                 })}
-                <p className="ch-note">Nothing here leaves your phone. History is stored only on this device — Pro members will be able to keep files for 30 days.</p>
+                <p className="ch-note">Nothing here leaves your phone. History is stored only on this device.</p>
               </>
             )}
           </section>
@@ -480,26 +496,26 @@ export default function IosApp() {
 
         {tab === "pro" && (
           <section className="ch-screen">
-            {header("Your plan", "Free plan")}
+            {header("Your plan", "Everything free")}
             <div className="ch-usage-card">
               <strong>Today&apos;s usage</strong>
-              <p>{todayCount} conversion{todayCount === 1 ? "" : "s"} today · on-device tools are free</p>
+              <p>{todayCount} conversion{todayCount === 1 ? "" : "s"} today · every tool is free for everyone</p>
               <div className="ch-meter"><span style={{ width: `${Math.min(todayCount * 20, 100)}%` }} /></div>
             </div>
             <div className="ch-pro-card">
-              <p className="ch-pro-eyebrow">ConvertHive Pro</p>
-              <p className="ch-price">$4.99 <span>/ month</span></p>
-              <p className="ch-pro-sub">For people who convert every day.</p>
+              <p className="ch-pro-eyebrow">ConvertHive — all free</p>
+              <p className="ch-price">$0 <span>/ forever</span></p>
+              <p className="ch-pro-sub">Every feature and conversion, free for every user.</p>
               <ul>
-                <li>Unlimited conversions, batch up to 50 files</li>
-                <li>Files up to 2 GB, priority speed</li>
-                <li>OCR + AI: scan to Word, summarise, translate</li>
-                <li>No ads · keep files 30 days · all devices</li>
+                <li>Unlimited conversions, batch queue + ZIP</li>
+                <li>Word, PDF, PowerPoint, Excel, images &amp; more</li>
+                <li>OCR, summaries &amp; background removal</li>
+                <li>No ads · no account · works offline</li>
               </ul>
-              <button className="ch-amber" onClick={() => showToast("Pro is coming soon — on-device tools stay free")}>
-                Start 7-day free trial
+              <button className="ch-amber" onClick={() => setTab("convert")}>
+                Start converting — free
               </button>
-              <p className="ch-pro-foot">Coming soon · Cancel anytime · Students get 50% off</p>
+              <p className="ch-pro-foot">No trial, no card, no paywall</p>
             </div>
             <div className="ch-brand-row">
               <Logo size={34} />

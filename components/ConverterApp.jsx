@@ -13,7 +13,7 @@ import {
 import { convertFile, mergePdfs, zipResults } from "../lib/convert";
 
 const ACCEPT =
-  ".png,.jpg,.jpeg,.webp,.gif,.bmp,.txt,.md,.html,.htm,.csv,.json,.xml,.docx,.pdf,.xlsx,.xls,.doc,.pptx,.heic,.mp4,.mp3";
+  ".png,.jpg,.jpeg,.webp,.gif,.bmp,.svg,.heic,.heif,.avif,.tif,.tiff,.ico,.txt,.log,.md,.html,.htm,.csv,.tsv,.json,.xml,.yaml,.yml,.docx,.doc,.pptx,.odt,.epub,.rtf,.pdf,.xlsx,.xls,.ods,.mp3,.wav,.m4a,.ogg,.aac,.flac,.mp4,.mov,.webm,.m4v,.zip";
 
 const POPULAR = [
   ["DOCX", "PDF"], ["PDF", "JPG"], ["PNG", "JPG"], ["JPG", "PNG"],
@@ -31,10 +31,15 @@ export default function ConverterApp() {
   const [category, setCategory] = useState("All");
   const [notice, setNotice] = useState("");
   const fileInput = useRef(null);
+  const preferredRef = useRef(null); // output preselected by a tool/popular card
+  const openPickerFor = (output) => { preferredRef.current = output || null; fileInput.current?.click(); };
 
   useEffect(() => {
     try {
-      setHistory(JSON.parse(localStorage.getItem("converthive-history") || "[]"));
+      const raw = JSON.parse(localStorage.getItem("converthive-history") || "[]");
+      setHistory(raw.flatMap((h) => h.items
+        ? h.items.map((it) => ({ name: it.name, from: "FILE", to: "CONVERTED", size: it.size, at: h.at }))
+        : [h]));
     } catch { /* ignore */ }
   }, []);
 
@@ -58,17 +63,14 @@ export default function ConverterApp() {
         file,
         ext,
         outputs,
-        output: outputs[0] || "",
+        output: (preferredRef.current && outputs.includes(preferredRef.current))
+          ? preferredRef.current : outputs[0] || "",
         quality: 0.9,
         maxWidth: 0,
-        status: serverOnly ? "server" : outputs.length ? "ready" : "unsupported",
+        status: outputs.length ? "ready" : "unsupported",
         progress: 0,
         result: null,
-        error: serverOnly
-          ? "Server engine — coming in the backend phase. This file was not uploaded anywhere."
-          : outputs.length
-            ? ""
-            : "This format is not supported yet.",
+        error: outputs.length ? "" : "This format is not supported in the browser yet. Every supported conversion is free.",
         preview: file.type.startsWith("image/") ? URL.createObjectURL(file) : null,
       };
     });
@@ -200,7 +202,7 @@ export default function ConverterApp() {
             ["convert", "Convert"],
             ["tools", "All Tools"],
             ["history", "History"],
-            ["pricing", "Pricing"],
+            ["pricing", "Free"],
           ].map(([key, label]) => (
             <button
               key={key}
@@ -247,13 +249,13 @@ export default function ConverterApp() {
                 <strong>Drag &amp; drop your files here</strong>
                 <span>or click to browse — multiple files supported</span>
                 <span className="drop-formats">
-                  DOCX · PDF · PNG · JPG · WebP · XLSX · CSV · JSON · MD · HTML · TXT
+                  DOCX · PDF · PPTX · HEIC · PNG · JPG · XLSX · CSV · JSON · EPUB · MP4 · MP3 + more — all free
                 </span>
               </div>
 
               <div className="trust-row" aria-label="Trust highlights">
                 <span>🔒 Files stay on your device</span>
-                <span>⚡ {workingCount} conversions working now</span>
+                <span>⚡ {workingCount} free conversions working now</span>
                 <span>✓ No account needed</span>
                 <span>⬇ Batch download as ZIP</span>
               </div>
@@ -268,13 +270,13 @@ export default function ConverterApp() {
               </div>
               <div className="tool-grid">
                 {POPULAR.map(([from, to]) => (
-                  <button key={`${from}-${to}`} className="tool-card" onClick={openPicker}>
+                  <button key={`${from}-${to}`} className="tool-card" onClick={() => openPickerFor(to.toLowerCase())}>
                     <span className="tool-route">
                       <span className="fmt">{from}</span>
                       <span className="arrow" aria-hidden="true">→</span>
                       <span className="fmt fmt-to">{to}</span>
                     </span>
-                    <span className="tool-note">Working now · in-browser</span>
+                    <span className="tool-note">Free · working now · in-browser</span>
                   </button>
                 ))}
               </div>
@@ -410,8 +412,8 @@ export default function ConverterApp() {
                     </div>
                   ) : (
                     <p className="server-note">
-                      <span className="pill pill-server">Server engine</span>
-                      Coming in the backend phase — not faked, not uploaded.
+                      <span className="pill pill-server">Unsupported</span>
+                      This format cannot be converted in a browser yet — everything else is free.
                     </p>
                   )}
 
@@ -446,7 +448,7 @@ export default function ConverterApp() {
                     </button>
                   </div>
 
-                  {entry.error && entry.status !== "server" && (
+                  {entry.error && (
                     <p className="error" role="alert">{entry.error}</p>
                   )}
                 </li>
@@ -459,9 +461,9 @@ export default function ConverterApp() {
           <section className="section page">
             <h2>All conversion tools</h2>
             <p className="muted">
-              Tools marked <strong>Working</strong> convert privately in your browser today.
-              Tools marked <strong>Server engine</strong> need exact-layout or heavy processing
-              and arrive with the backend phase — we label them honestly instead of faking them.
+              <strong>Every tool is free for everyone</strong> and converts privately in your
+              browser. A few depend on your browser (HEIC in Safari, OCR in Chrome) — the app
+              tells you clearly if yours cannot do it.
             </p>
             <div className="tools-controls">
               <input
@@ -489,10 +491,11 @@ export default function ConverterApp() {
                 <button
                   key={`${t.from}-${t.to}`}
                   className="tool-card"
-                  onClick={() => {
-                    if (t.status === "working") openPicker();
-                    else setNotice(`${t.from} → ${t.to} needs the server engine (backend phase).`);
-                  }}
+                  onClick={() => openPickerFor(
+                    { Merge: null, Split: "split-zip", Rotate: "rotate-pdf", Compress: "compress-pdf",
+                      "Remove BG": "remove-bg", "Text (OCR)": "ocr-txt", "Word (OCR)": "ocr-docx",
+                      Summary: "summary-txt", "Summary (AI)": "summary-txt" }[t.to] ?? t.to.toLowerCase()
+                  )}
                 >
                   <span className="tool-route">
                     <span className="fmt">{t.from}</span>
@@ -500,8 +503,8 @@ export default function ConverterApp() {
                     <span className="fmt fmt-to">{t.to}</span>
                   </span>
                   <span className="tool-note">{t.note}</span>
-                  <span className={t.status === "working" ? "pill pill-working" : "pill pill-server"}>
-                    {t.status === "working" ? "Working" : "Server engine — backend phase"}
+                  <span className="pill pill-working">
+                    {t.status === "browser" ? "Free · browser-dependent" : "Free · working"}
                   </span>
                 </button>
               ))}
@@ -544,46 +547,21 @@ export default function ConverterApp() {
 
         {view === "pricing" && (
           <section className="section page">
-            <h2>Simple pricing</h2>
-            <p className="muted">Start free. Upgrade when you need batch power, bigger files and the server engine.</p>
+            <h2>Everything is free</h2>
+            <p className="muted">Every conversion on ConvertHive is free for every user — no account, no paywall, no limits on the tools.</p>
             <div className="pricing-grid">
-              <article className="price-card">
-                <h3>Free</h3>
+              <article className="price-card featured">
+                <span className="pill pill-working">For everyone</span>
+                <h3>Free — everything included</h3>
                 <p className="price">$0</p>
                 <ul>
-                  <li>All in-browser conversions</li>
+                  <li>All document, PDF, image, Excel &amp; data conversions</li>
+                  <li>PDF merge, split, rotate &amp; compress</li>
                   <li>Batch queue + ZIP download</li>
-                  <li>PDF merge, split &amp; rotate</li>
+                  <li>Audio extraction, OCR &amp; summaries where your browser supports them</li>
                   <li>No account needed</li>
                 </ul>
                 <button className="btn btn-primary" onClick={openPicker}>Start converting</button>
-              </article>
-              <article className="price-card featured">
-                <span className="pill pill-working">Most popular</span>
-                <h3>Pro</h3>
-                <p className="price">$6<span>/month</span></p>
-                <ul>
-                  <li>Server-engine conversions (PPTX→PDF, PDF→Word, HEIC)</li>
-                  <li>Larger files &amp; priority queue</li>
-                  <li>OCR: scan/photo to editable text</li>
-                  <li>Cloud history across web, Android &amp; iOS</li>
-                </ul>
-                <a className="btn btn-primary" href="mailto:syntaxhive333@gmail.com?subject=ConvertHive%20Pro">
-                  Join Pro waitlist
-                </a>
-              </article>
-              <article className="price-card">
-                <h3>Business / API</h3>
-                <p className="price">Custom</p>
-                <ul>
-                  <li>Conversion API for your app or website</li>
-                  <li>Team workspace &amp; shared history</li>
-                  <li>SLA + dedicated support</li>
-                  <li>Built by Syntax Hive</li>
-                </ul>
-                <a className="btn btn-ghost" href="mailto:syntaxhive333@gmail.com?subject=ConvertHive%20Business%20API">
-                  Talk to Syntax Hive
-                </a>
               </article>
             </div>
             <PrivacySection />
@@ -599,7 +577,7 @@ export default function ConverterApp() {
         </div>
         <div className="footer-links">
           <button className="link-btn" onClick={() => setView("tools")}>All tools</button>
-          <button className="link-btn" onClick={() => setView("pricing")}>Pricing</button>
+          <button className="link-btn" onClick={() => setView("pricing")}>Free for everyone</button>
           <a href="mailto:syntaxhive333@gmail.com">syntaxhive333@gmail.com</a>
         </div>
         <small>Web first · Android next · iOS after — one shared conversion API.</small>
@@ -619,11 +597,11 @@ function PrivacySection() {
         </article>
         <article>
           <h3>Honest labelling</h3>
-          <p>Conversions that need a server engine are clearly marked as backend-phase. We never fake a result.</p>
+          <p>Every conversion is free. The few that depend on your browser (HEIC, OCR, audio/video decode) say so clearly — we never fake a result.</p>
         </article>
         <article>
-          <h3>Auto-delete promise</h3>
-          <p>When the server engine launches, uploaded files will be virus-scanned, encrypted in transit and auto-deleted within 1 hour.</p>
+          <h3>Nothing to delete</h3>
+          <p>Because files never leave your device, there is nothing stored on a server to delete.</p>
         </article>
       </div>
     </section>
