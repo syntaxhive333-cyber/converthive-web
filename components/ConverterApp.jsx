@@ -15,10 +15,35 @@ import { convertFile, mergePdfs, zipResults } from "../lib/convert";
 const ACCEPT =
   ".png,.jpg,.jpeg,.webp,.gif,.bmp,.svg,.heic,.heif,.avif,.tif,.tiff,.ico,.txt,.log,.md,.html,.htm,.csv,.tsv,.json,.xml,.yaml,.yml,.docx,.doc,.pptx,.odt,.epub,.rtf,.pdf,.xlsx,.xls,.ods,.mp3,.wav,.m4a,.ogg,.aac,.flac,.mp4,.mov,.webm,.m4v,.zip";
 
+// Same 8 popular conversions as the iOS + Android apps (approved design).
 const POPULAR = [
-  ["DOCX", "PDF"], ["PDF", "JPG"], ["PNG", "JPG"], ["JPG", "PNG"],
-  ["XLSX", "CSV"], ["CSV", "JSON"], ["PDF", "TXT"], ["Image", "PDF"],
+  ["DOCX", "PDF", "Word to PDF", "Perfect layout, every time"],
+  ["PDF", "DOCX", "PDF to Word", "Edit any PDF like a doc"],
+  ["HEIC", "JPG", "HEIC to JPG", "iPhone photos, anywhere"],
+  ["JPG", "PDF", "Image to PDF", "Photos into one document"],
+  ["XLSX", "PDF", "Excel to PDF", "Sheets that print cleanly"],
+  ["PPTX", "PDF", "PowerPoint to PDF", "Slides anyone can open"],
+  ["PDF", "JPG", "PDF to Image", "Each page as a picture"],
+  ["PNG", "WEBP", "PNG to WebP", "Smaller images for web"],
 ];
+
+// Colour-coded format badges — exact map from the approved design (IosApp).
+const FMT = {
+  pdf: "#E5484D", docx: "#2B579A", doc: "#2B579A", xlsx: "#217346", xls: "#217346",
+  csv: "#0E9F6E", pptx: "#D24726", ppt: "#D24726", jpg: "#E8871E", jpeg: "#E8871E",
+  png: "#7C4DFF", webp: "#00A4A6", gif: "#C2185B", svg: "#FFB020", heic: "#3C4154",
+  txt: "#5B6172", md: "#3C4154", html: "#E34C26", json: "#B58900", xml: "#0060AC",
+  zip: "#8A6D00", odt: "#3465A4", bmp: "#5B6172", image: "#E8871E", scan: "#5B3DF0",
+};
+const fmtColor = (f) => FMT[String(f).toLowerCase()] || "#5B6172";
+
+function FmtBadge({ children }) {
+  return (
+    <span className="fmt-badge" style={{ background: fmtColor(children) }}>
+      {String(children).toUpperCase()}
+    </span>
+  );
+}
 
 let uid = 1;
 
@@ -268,15 +293,26 @@ export default function ConverterApp() {
                   See all tools →
                 </button>
               </div>
-              <div className="tool-grid">
-                {POPULAR.map(([from, to]) => (
-                  <button key={`${from}-${to}`} className="tool-card" onClick={() => openPickerFor(to.toLowerCase())}>
-                    <span className="tool-route">
-                      <span className="fmt">{from}</span>
-                      <span className="arrow" aria-hidden="true">→</span>
-                      <span className="fmt fmt-to">{to}</span>
+              <div className="tool-grid pop-grid">
+                {POPULAR.map(([from, to, title, sub], i) => (
+                  <button
+                    key={title}
+                    className="tool-card pop-card"
+                    style={{ animationDelay: `${i * 40}ms` }}
+                    onClick={() => openPickerFor(to.toLowerCase())}
+                    aria-label={`${title} — free`}
+                  >
+                    <span className="pop-top">
+                      <span className="tool-route">
+                        <FmtBadge>{from}</FmtBadge>
+                        <span className="arrow" aria-hidden="true">→</span>
+                        <FmtBadge>{to}</FmtBadge>
+                      </span>
+                      <span className="pill pill-working">Free</span>
                     </span>
-                    <span className="tool-note">Free · working now · in-browser</span>
+                    <span className="pop-title">{title}</span>
+                    <span className="pop-sub">{sub}</span>
+                    <span className="pop-cta" aria-hidden="true">Convert <span className="pop-cta-arrow">→</span></span>
                   </button>
                 ))}
               </div>
@@ -498,9 +534,9 @@ export default function ConverterApp() {
                   )}
                 >
                   <span className="tool-route">
-                    <span className="fmt">{t.from}</span>
+                    <FmtBadge>{t.from}</FmtBadge>
                     <span className="arrow" aria-hidden="true">→</span>
-                    <span className="fmt fmt-to">{t.to}</span>
+                    <FmtBadge>{t.to}</FmtBadge>
                   </span>
                   <span className="tool-note">{t.note}</span>
                   <span className="pill pill-working">

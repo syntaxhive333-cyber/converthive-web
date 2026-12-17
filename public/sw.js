@@ -1,4 +1,4 @@
-const CACHE = "converthive-v3";
+const CACHE = "converthive-v4";
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/app", "/icon-192.png", "/apple-touch-icon.png"])).then(() => self.skipWaiting()));
 });

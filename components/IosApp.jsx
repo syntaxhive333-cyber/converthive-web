@@ -258,10 +258,14 @@ export default function IosApp() {
             <div className="ch-pop-grid">
               {POPULAR.map(([from, to, title, sub], i) => (
                 <button className="ch-pop-card" key={title} style={{ animationDelay: `${i * 40}ms` }}
-                  onClick={() => openPickerFor(to.toLowerCase())}>
-                  <span className="ch-badge-pair"><Badge>{from}</Badge><span className="ch-arrow">→</span><Badge>{to}</Badge></span>
+                  onClick={() => openPickerFor(to.toLowerCase())} aria-label={`${title} — free`}>
+                  <span className="ch-pop-top">
+                    <span className="ch-badge-pair"><Badge>{from}</Badge><span className="ch-arrow">→</span><Badge>{to}</Badge></span>
+                    <span className="ch-pill ready">Free</span>
+                  </span>
                   <strong>{title}</strong>
                   <small>{sub}</small>
+                  <span className="ch-pop-cta" aria-hidden="true">Convert <span>→</span></span>
                 </button>
               ))}
             </div>
