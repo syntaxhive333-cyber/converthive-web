@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CATALOGUE, OUTPUTS, OUTPUT_LABELS, extOf, formatSize } from "../lib/catalogue";
 import { convertFile, mergePdfs, zipResults } from "../lib/convert";
 
+import { PdfEditor, ImageEditor, Utilities, AccountPanel } from "./Features";
 const FMT = {
   pdf: "#E5484D", docx: "#2B579A", doc: "#2B579A", xlsx: "#217346", xls: "#217346",
   csv: "#0E9F6E", pptx: "#D24726", ppt: "#D24726", jpg: "#E8871E", jpeg: "#E8871E",
@@ -48,6 +49,8 @@ const CATEGORIES = [
   ["XLSX", "Excel & data", "XLSX, CSV, JSON, XML, YAML", "8 tools"],
   ["PPTX", "Presentations", "PowerPoint to PDF & images", "4 tools"],
   ["OCR", "AI & OCR", "Scan to Word, translate, summarise", "6 tools"],
+  ["PDF", "PDF & image editors", "Sign PDF, watermark, crop, filters, collage", "Free"],
+  ["QR", "Utilities & account", "QR, currency, password, JSON, API keys", "Free"],
 ];
 
 export default function IosApp() {
@@ -301,7 +304,7 @@ export default function IosApp() {
               <div className="ch-cat-stack">
                 {CATEGORIES.map(([tag, name, sub, count], i) => (
                   <button className="ch-cat-card" key={name} style={{ animationDelay: `${i * 40}ms` }}
-                    onClick={() => setQuery(name === "AI & OCR" ? "OCR" : name.split(" ")[0])}>
+                    onClick={() => name.includes("editors") || name.includes("Utilities") ? setTab(name.includes("editors") ? "editors" : "utilities") : setQuery(name === "AI & OCR" ? "OCR" : name.split(" ")[0])}>
                     <span className="ch-file-tile" style={{ background: fmtColor(tag) }}>{tag}</span>
                     <span className="ch-file-main"><strong>{name}</strong><small>{sub}</small></span>
                     <span className="ch-count">{count}</span>
@@ -498,6 +501,18 @@ export default function IosApp() {
           </section>
         )}
 
+        {tab === "editors" && (
+          <section className="ch-screen">
+            {header("Edit on your device", "Editors")}
+            <PdfEditor /><ImageEditor />
+          </section>
+        )}
+        {tab === "utilities" && (
+          <section className="ch-screen">
+            {header("Everyday tools", "Utilities")}
+            <Utilities /><AccountPanel history={history.flatMap((h) => h.items || [])} />
+          </section>
+        )}
         {tab === "pro" && (
           <section className="ch-screen">
             {header("Your plan", "Everything free")}
@@ -516,7 +531,13 @@ export default function IosApp() {
                 <li>OCR, summaries &amp; background removal</li>
                 <li>No ads · no account · works offline</li>
               </ul>
-              <button className="ch-amber" onClick={() => setTab("convert")}>
+              <button className="ch-amber" onClick={() => setTab("editors")}>
+                Open PDF &amp; image editors — free
+              </button>
+              <button className="ch-amber" style={{ marginTop: 10 }} onClick={() => setTab("utilities")}>
+                Utilities, account &amp; API — free
+              </button>
+              <button className="ch-amber" style={{ marginTop: 10 }} onClick={() => setTab("convert")}>
                 Start converting — free
               </button>
               <p className="ch-pro-foot">No trial, no card, no paywall</p>

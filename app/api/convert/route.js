@@ -1,25 +1,20 @@
-import { NextResponse } from "next/server";
+import { handleConvertRequest, handleDocsRequest } from "../../../lib/server-convert.js";
 
-/**
- * All ConvertHive conversions are free and run client-side in the browser
- * (web + iOS PWA), so this endpoint is not needed for conversion. It exists
- * only to answer API callers honestly instead of pretending to convert.
- */
-export async function POST() {
-  return NextResponse.json(
-    {
-      ok: false,
-      error: "client_side_only",
-      message:
-        "ConvertHive conversions are free and run privately in your browser at / and /app — no upload or account needed.",
-    },
-    { status: 400 }
-  );
-}
+// ConvertHive conversion API.
+//   GET  /api/convert  -> JSON documentation (supported conversions, usage)
+//   POST /api/convert  -> multipart file + to, or JSON {text, from, to};
+//                         returns the converted file as a download.
+// Anonymous use is free; an optional x-api-key header is format-checked
+// (ch_live_…) when present. All logic lives in lib/server-convert.js so it
+// can be tested in plain Node — see tests/server.test.mjs.
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 export async function GET() {
-  return NextResponse.json(
-    { ok: true, message: "ConvertHive: every conversion is free and runs in your browser." },
-    { status: 200 }
-  );
+  return handleDocsRequest();
+}
+
+export async function POST(request) {
+  return handleConvertRequest(request);
 }

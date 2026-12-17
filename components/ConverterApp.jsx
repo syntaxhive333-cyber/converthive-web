@@ -11,6 +11,9 @@ import {
   formatSize,
 } from "../lib/catalogue";
 import { convertFile, mergePdfs, zipResults } from "../lib/convert";
+import { PdfEditor, ImageEditor, Utilities, AccountPanel, InstallPrompt } from "./Features";
+import { parseShareParams } from "../lib/account";
+import { FEATURE_TOOLS } from "../lib/catalogue";
 
 const ACCEPT =
   ".png,.jpg,.jpeg,.webp,.gif,.bmp,.svg,.heic,.heif,.avif,.tif,.tiff,.ico,.txt,.log,.md,.html,.htm,.csv,.tsv,.json,.xml,.yaml,.yml,.docx,.doc,.pptx,.odt,.epub,.rtf,.pdf,.xlsx,.xls,.ods,.mp3,.wav,.m4a,.ogg,.aac,.flac,.mp4,.mov,.webm,.m4v,.zip";
@@ -66,6 +69,8 @@ export default function ConverterApp() {
         ? h.items.map((it) => ({ name: it.name, from: "FILE", to: "CONVERTED", size: it.size, at: h.at }))
         : [h]));
     } catch { /* ignore */ }
+    const shared = parseShareParams(window.location.search);
+    if (shared.to) { preferredRef.current = shared.to.toLowerCase(); setNotice(`Ready: choose a ${shared.from || ""} file to convert to ${shared.to}.`); }
   }, []);
 
   const saveHistory = (entry) => {
@@ -226,6 +231,9 @@ export default function ConverterApp() {
             ["home", "Home"],
             ["convert", "Convert"],
             ["tools", "All Tools"],
+            ["editors", "Editors"],
+            ["utilities", "Utilities"],
+            ["account", "Account & API"],
             ["history", "History"],
             ["pricing", "Free"],
           ].map(([key, label]) => (
@@ -318,6 +326,19 @@ export default function ConverterApp() {
               </div>
             </section>
 
+            <InstallPrompt />
+            <section className="section">
+              <div className="section-head"><h2>Editors &amp; utilities</h2></div>
+              <div className="tool-grid pop-grid">
+                {FEATURE_TOOLS.map((f) => (
+                  <button key={f.id} className="tool-card pop-card" onClick={() => setView(f.id === "utilities" ? "utilities" : f.id === "account" ? "account" : "editors")}>
+                    <span className="pop-title">{f.name}</span>
+                    <span className="pop-sub">{f.note}</span>
+                    <span className="pill pill-working">Free</span>
+                  </button>
+                ))}
+              </div>
+            </section>
             <section className="section">
               <h2>How it works</h2>
               <ol className="steps">
@@ -522,6 +543,17 @@ export default function ConverterApp() {
                 ))}
               </div>
             </div>
+            {(category === "Editors" || category === "Utilities") && (
+              <div className="tool-grid" style={{ marginBottom: 16 }}>
+                {FEATURE_TOOLS.filter((f) => f.category === category).map((f) => (
+                  <button key={f.id} className="tool-card pop-card" onClick={() => setView(f.id === "utilities" ? "utilities" : f.id === "account" ? "account" : "editors")}>
+                    <span className="pop-title">{f.name}</span>
+                    <span className="pop-sub">{f.note}</span>
+                    <span className="pill pill-working">Free</span>
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="tool-grid">
               {filteredTools.map((t) => (
                 <button
@@ -544,7 +576,7 @@ export default function ConverterApp() {
                   </span>
                 </button>
               ))}
-              {!filteredTools.length && <p className="muted">No tools match that search.</p>}
+              {!filteredTools.length && category !== "Editors" && category !== "Utilities" && <p className="muted">No tools match that search.</p>}
             </div>
             {notice && <p className="notice" role="status">{notice}</p>}
           </section>
@@ -581,6 +613,17 @@ export default function ConverterApp() {
           </section>
         )}
 
+        {view === "editors" && (
+          <section className="section page"><h2>Editors</h2><PdfEditor /><ImageEditor /></section>
+        )}
+        {view === "utilities" && (
+          <section className="section page"><h2>Utilities</h2><Utilities /></section>
+        )}
+        {view === "account" && (
+          <section className="section page"><h2>Account &amp; API</h2>
+            <AccountPanel history={history} onImportHistory={(h) => { setHistory(h); try { localStorage.setItem("converthive-history", JSON.stringify(h)); } catch {} }} />
+          </section>
+        )}
         {view === "pricing" && (
           <section className="section page">
             <h2>Everything is free</h2>
@@ -614,6 +657,8 @@ export default function ConverterApp() {
         <div className="footer-links">
           <button className="link-btn" onClick={() => setView("tools")}>All tools</button>
           <button className="link-btn" onClick={() => setView("pricing")}>Free for everyone</button>
+          <a href="/api-docs">Developer API</a>
+          <a href="/word-to-pdf">Word to PDF</a>
           <a href="mailto:syntaxhive333@gmail.com">syntaxhive333@gmail.com</a>
         </div>
         <small>Web first · Android next · iOS after — one shared conversion API.</small>
